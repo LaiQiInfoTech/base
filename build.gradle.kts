@@ -15,15 +15,14 @@ java {
 }
 
 dependencies {
-    api("com.fasterxml.jackson.core:jackson-annotations:2.23")
     compileOnly("org.projectlombok:lombok:1.18.48")
     annotationProcessor("org.projectlombok:lombok:1.18.48")
     testImplementation("org.junit.jupiter:junit-jupiter:6.1.3")
-    testImplementation("tools.jackson.core:jackson-databind:3.3.0")
     testRuntimeOnly("org.junit.platform:junit-platform-launcher:6.1.3")
 }
 
 tasks.withType<JavaCompile>().configureEach {
+    options.release.set(21)
     options.encoding = "UTF-8"
 }
 
