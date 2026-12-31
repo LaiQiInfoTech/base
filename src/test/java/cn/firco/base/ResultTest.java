@@ -1,10 +1,15 @@
 package cn.firco.base;
 
 import org.junit.jupiter.api.Test;
-import tools.jackson.databind.json.JsonMapper;
+
+import java.io.ByteArrayInputStream;
+import java.io.ByteArrayOutputStream;
+import java.io.ObjectInputStream;
+import java.io.ObjectOutputStream;
+import java.io.ObjectStreamClass;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
@@ -34,14 +39,19 @@ class ResultTest {
     }
 
     @Test
-    void roundTripsUclientJsonWithoutExposingCause() {
-        JsonMapper mapper = JsonMapper.shared();
-        Result<String> original = Result.failWithCause("DENIED", "操作失败", "partial", new IllegalStateException());
-        String encoded = mapper.writeValueAsString(original);
-
-        assertEquals("操作失败", mapper.readTree(encoded).get("message").asString());
-        assertTrue(mapper.readTree(encoded).get("isFailed").asBoolean());
-        assertFalse(mapper.readTree(encoded).has("cause"));
-        assertEquals(original, mapper.readValue(encoded, Result.class));
+    void preservesJavaSerializationWithoutExposingCause() throws Exception {
+        IllegalStateException cause = new IllegalStateException("private");
+        Result<String> original = Result.failWithCause("DENIED", "操作失败", "partial", cause);
+        assertEquals(646322053702707782L, ObjectStreamClass.lookup(Result.class).getSerialVersionUID());
+        ByteArrayOutputStream bytes = new ByteArrayOutputStream();
+        try (ObjectOutputStream output = new ObjectOutputStream(bytes)) {
+            output.writeObject(original);
+        }
+        try (ObjectInputStream input = new ObjectInputStream(new ByteArrayInputStream(bytes.toByteArray()))) {
+            Result<?> restored = (Result<?>) input.readObject();
+            assertEquals(original, restored);
+            assertEquals(original.hashCode(), restored.hashCode());
+            assertNull(restored.getCause());
+        }
     }
 }

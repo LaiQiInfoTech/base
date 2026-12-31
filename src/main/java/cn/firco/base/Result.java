@@ -1,18 +1,20 @@
 package cn.firco.base;
 
-import com.fasterxml.jackson.annotation.JsonIgnore;
-import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
 import lombok.EqualsAndHashCode;
 import lombok.ToString;
 import lombok.Data;
 
+import java.beans.Transient;
+import java.io.Serial;
 import java.io.Serializable;
 import java.util.function.BiFunction;
 import java.util.function.Function;
 
 @Data
-@JsonIgnoreProperties(ignoreUnknown = true)
 public class Result<T> implements Serializable {
+    @Serial
+    private static final long serialVersionUID = 646322053702707782L;
+
     public T orThrow(BiFunction<String, String, ? extends RuntimeException> exception) {
         if (isFailed()) {
             RuntimeException failure = exception.apply(code, message);
@@ -54,10 +56,19 @@ public class Result<T> implements Serializable {
         this.cause = cause;
     }
 
-    @JsonIgnore
     @ToString.Exclude
     @EqualsAndHashCode.Exclude
     private transient Throwable cause;
+
+    @Transient
+    public Throwable getCause() {
+        return cause;
+    }
+
+    @Transient
+    public void setCause(Throwable cause) {
+        this.cause = cause;
+    }
 
     private String code;
     private String message;
